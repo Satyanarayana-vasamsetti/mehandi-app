@@ -1,20 +1,23 @@
 import React from 'react';
 import { FaWhatsapp } from 'react-icons/fa';
 
-const MehendiItemCard = ({ item }) => {
+const MehendiItemCard = ({ item, onClick }) => {
   const phoneNumber = "916305294330"; // Includes India country code (91)
   const message = `Hi, I'm interested in this Mehendi design: ${item.title}`;
   const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 
   return (
-    <div className="group bg-white/80 backdrop-blur-sm rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-white/50 flex flex-col h-full transform hover:-translate-y-1">
+    <div 
+      className="group bg-white/80 backdrop-blur-sm rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-white/50 flex flex-col h-full transform hover:-translate-y-1 cursor-pointer"
+      onClick={() => onClick && onClick(item)}
+    >
       <div className="relative aspect-[3/4] w-full overflow-hidden bg-gray-100">
         {item.imageUrl ? (
           <>
             <img 
-              src={item.imageUrl} 
+              src={item.images && item.images.length > 0 ? item.images[0] : item.imageUrl} 
               alt={item.title} 
-              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
+              className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-700 ease-out"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-500"></div>
           </>
@@ -24,7 +27,7 @@ const MehendiItemCard = ({ item }) => {
           </div>
         )}
         <div className="absolute top-4 right-4 glass px-4 py-1.5 rounded-full shadow-lg">
-          <span className="font-bold text-gray-900 tracking-tight">${item.price}</span>
+          <span className="font-bold text-gray-900 tracking-tight">₹{item.price}</span>
         </div>
       </div>
       
@@ -37,6 +40,7 @@ const MehendiItemCard = ({ item }) => {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
             className="group/btn flex items-center justify-center gap-2 w-full bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5"
           >
             <FaWhatsapp className="text-2xl group-hover/btn:scale-110 transition-transform duration-300" />

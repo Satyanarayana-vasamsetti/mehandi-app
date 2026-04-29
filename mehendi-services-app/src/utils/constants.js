@@ -1,10 +1,10 @@
 export const CATEGORIES = [
-  "Bridal mehendi",
-  "Engagement mehendi",
-  "Baby shower mehendi",
-  "Kids mehendi",
-  "Guest mehendi",
-  "Festival mehendi",
-  "Portrait mehendi",
-  "Feet mehendi designs"
+  "Bridal Mehendi",
+  "Engagement Mehendi",
+  "Baby Shower Mehendi",
+  "Guest Mehendi",
+  "Kids Mehendi",
+  "Floral Mehendi",
+  "Portrait Mehendi",
+  "Feet Mehendi"
 ];

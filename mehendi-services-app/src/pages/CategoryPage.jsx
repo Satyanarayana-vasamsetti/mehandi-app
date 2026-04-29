@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import MehendiItemCard from '../components/MehendiItemCard';
-import { FaArrowLeft } from 'react-icons/fa';
+import ItemDetailsModal from '../components/ItemDetailsModal';
+import { FaArrowLeft, FaSortAmountDown } from 'react-icons/fa';
 
 const CategoryPage = () => {
   const { categoryName } = useParams();
@@ -11,6 +12,8 @@ const CategoryPage = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [sortBy, setSortBy] = useState('newest');
 
   useEffect(() => {
     const fetchCategoryItems = async () => {
@@ -43,6 +46,12 @@ const CategoryPage = () => {
     fetchCategoryItems();
   }, [decodedCategory]);
 
+  const sortedItems = [...items].sort((a, b) => {
+    if (sortBy === 'price-low') return a.price - b.price;
+    if (sortBy === 'price-high') return b.price - a.price;
+    return 0; // 'newest' is default from fetch
+  });
+
   return (
     <div className="min-h-screen pt-8 pb-20 animate-fade-in">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -53,13 +62,30 @@ const CategoryPage = () => {
           <FaArrowLeft className="mr-2" /> Back to Categories
         </Link>
         
-        <div className="mb-10 animate-slide-up" style={{ animationDelay: '0.1s' }}>
-          <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-3 tracking-tight">
-            <span className="text-gradient drop-shadow-sm">{decodedCategory}</span> Designs
-          </h1>
-          <p className="text-lg text-gray-600 font-medium max-w-2xl">
-            Explore our handpicked collection of breathtaking {decodedCategory.toLowerCase()} patterns.
-          </p>
+        <div className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6 animate-slide-up" style={{ animationDelay: '0.1s' }}>
+          <div>
+            <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 mb-3 tracking-tight">
+              <span className="text-gradient drop-shadow-sm">{decodedCategory}</span> Designs
+            </h1>
+            <p className="text-lg text-gray-600 font-medium max-w-2xl">
+              Explore our handpicked collection of breathtaking {decodedCategory.toLowerCase()} patterns.
+            </p>
+          </div>
+
+          {items.length > 0 && (
+            <div className="flex items-center gap-3 bg-white/60 backdrop-blur-sm p-2 rounded-xl shadow-sm border border-gray-100">
+              <FaSortAmountDown className="text-gray-400 ml-2" />
+              <select 
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="bg-transparent border-none text-gray-700 font-medium focus:ring-0 cursor-pointer outline-none"
+              >
+                <option value="newest">Newest First</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+              </select>
+            </div>
+          )}
         </div>
 
         {loading ? (
@@ -77,12 +103,19 @@ const CategoryPage = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-            {items.map((item) => (
-              <MehendiItemCard key={item.id} item={item} />
+            {sortedItems.map((item) => (
+              <MehendiItemCard key={item.id} item={item} onClick={setSelectedItem} />
             ))}
           </div>
         )}
       </div>
+
+      {selectedItem && (
+        <ItemDetailsModal 
+          item={selectedItem} 
+          onClose={() => setSelectedItem(null)} 
+        />
+      )}
     </div>
   );
 };

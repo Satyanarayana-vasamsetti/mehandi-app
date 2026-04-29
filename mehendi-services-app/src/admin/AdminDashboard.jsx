@@ -20,8 +20,8 @@ const AdminDashboard = () => {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [price, setPrice] = useState('');
-  const [imageFile, setImageFile] = useState(null);
-  const [existingImageUrl, setExistingImageUrl] = useState('');
+  const [imageFiles, setImageFiles] = useState([]);
+  const [existingImages, setExistingImages] = useState([]);
 
   useEffect(() => {
     fetchItems();
@@ -53,8 +53,8 @@ const AdminDashboard = () => {
     setTitle('');
     setCategory(CATEGORIES[0]);
     setPrice('');
-    setImageFile(null);
-    setExistingImageUrl('');
+    setImageFiles([]);
+    setExistingImages([]);
     setIsEditing(false);
     setCurrentId(null);
     // Reset file input visually
@@ -67,41 +67,54 @@ const AdminDashboard = () => {
     setFormLoading(true);
 
     try {
-      let imageUrl = existingImageUrl;
+      let uploadedImageUrls = [...existingImages];
 
-      // Handle image upload to Cloudinary if a new file is selected
-      if (imageFile) {
+      // Handle image upload to Cloudinary if new files are selected
+      if (imageFiles.length > 0) {
         if (CLOUDINARY_CLOUD_NAME === "YOUR_CLOUD_NAME") {
           alert("Please configure your Cloudinary credentials in AdminDashboard.jsx first!");
           setFormLoading(false);
           return;
         }
 
-        const formData = new FormData();
-        formData.append('file', imageFile);
-        formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+        const uploadPromises = Array.from(imageFiles).map(async (file) => {
+          const formData = new FormData();
+          formData.append('file', file);
+          formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
-        const cloudinaryResponse = await fetch(
-          `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
-          {
-            method: 'POST',
-            body: formData,
+          const cloudinaryResponse = await fetch(
+            `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+            {
+              method: 'POST',
+              body: formData,
+            }
+          );
+
+          if (!cloudinaryResponse.ok) {
+            throw new Error('Failed to upload image to Cloudinary');
           }
-        );
 
-        if (!cloudinaryResponse.ok) {
-          throw new Error('Failed to upload image to Cloudinary');
+          const cloudinaryData = await cloudinaryResponse.json();
+          return cloudinaryData.secure_url;
+        });
+
+        const newUrls = await Promise.all(uploadPromises);
+        
+        if (isEditing) {
+            // Depending on requirements, we either replace or append. Let's replace for simplicity
+            uploadedImageUrls = newUrls; 
+        } else {
+            uploadedImageUrls = newUrls;
         }
-
-        const cloudinaryData = await cloudinaryResponse.json();
-        imageUrl = cloudinaryData.secure_url;
       }
 
       const itemData = {
         title,
         category,
         price: Number(price),
-        imageUrl,
+        images: uploadedImageUrls,
+        // Keep imageUrl for backwards compatibility with existing frontend code if needed
+        imageUrl: uploadedImageUrls.length > 0 ? uploadedImageUrls[0] : null,
       };
 
       if (isEditing) {
@@ -130,8 +143,8 @@ const AdminDashboard = () => {
     setTitle(item.title);
     setCategory(item.category);
     setPrice(item.price);
-    setExistingImageUrl(item.imageUrl);
-    setImageFile(null);
+    setExistingImages(item.images || (item.imageUrl ? [item.imageUrl] : []));
+    setImageFiles([]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -205,7 +218,7 @@ const AdminDashboard = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Price ($)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Price (₹)</label>
                 <input
                   type="number"
                   required
@@ -225,21 +238,37 @@ const AdminDashboard = () => {
                     <FaImage className="mx-auto h-12 w-12 text-gray-400" />
                     <div className="flex text-sm text-gray-600 justify-center">
                       <label htmlFor="image-upload" className="relative cursor-pointer bg-white rounded-md font-medium text-primary-600 hover:text-primary-500 focus-within:outline-none px-2 py-1">
-                        <span>Upload a file</span>
+                        <span>Upload files</span>
                         <input
                           id="image-upload"
                           type="file"
                           accept="image/*"
+                          multiple
                           className="sr-only"
-                          onChange={(e) => setImageFile(e.target.files[0])}
-                          required={!isEditing} // Image required only if new
+                          onChange={(e) => setImageFiles(prev => [...prev, ...Array.from(e.target.files)])}
+                          required={!isEditing && imageFiles.length === 0} // Image required only if new and none selected
                         />
                       </label>
                     </div>
-                    <p className="text-xs text-gray-500">PNG, JPG up to 5MB</p>
-                    {imageFile && <p className="text-sm text-green-600 font-medium mt-2">{imageFile.name}</p>}
-                    {!imageFile && existingImageUrl && (
-                      <p className="text-sm text-blue-600 font-medium mt-2">Keeping existing image</p>
+                    <p className="text-xs text-gray-500">PNG, JPG supported (Multiple allowed)</p>
+                    {imageFiles.length > 0 && (
+                      <div className="flex flex-col items-center mt-2">
+                        <p className="text-sm text-green-600 font-medium mb-1">{imageFiles.length} new file(s) selected</p>
+                        <button 
+                          type="button" 
+                          onClick={() => {
+                            setImageFiles([]);
+                            const fileInput = document.getElementById('image-upload');
+                            if (fileInput) fileInput.value = '';
+                          }}
+                          className="text-xs text-red-500 hover:text-red-700 underline"
+                        >
+                          Clear Selection
+                        </button>
+                      </div>
+                    )}
+                    {imageFiles.length === 0 && existingImages.length > 0 && (
+                      <p className="text-sm text-blue-600 font-medium mt-2">Keeping {existingImages.length} existing image(s)</p>
                     )}
                   </div>
                 </div>
@@ -290,14 +319,14 @@ const AdminDashboard = () => {
                 {items.map((item) => (
                   <div key={item.id} className="p-6 flex flex-col sm:flex-row gap-6 items-center hover:bg-gray-50 transition-colors">
                     <img
-                      src={item.imageUrl}
+                      src={item.images && item.images.length > 0 ? item.images[0] : item.imageUrl}
                       alt={item.title}
-                      className="w-24 h-24 object-cover rounded-lg shadow-sm"
+                      className="w-24 h-24 object-contain rounded-lg shadow-sm bg-gray-100"
                     />
                     <div className="flex-1 text-center sm:text-left">
                       <h3 className="text-lg font-bold text-gray-900">{item.title}</h3>
                       <p className="text-sm text-gray-500 mb-1">{item.category}</p>
-                      <p className="font-medium text-gray-900">${item.price}</p>
+                      <p className="font-medium text-gray-900">₹{item.price}</p>
                     </div>
                     <div className="flex gap-2 w-full sm:w-auto mt-4 sm:mt-0">
                       <button

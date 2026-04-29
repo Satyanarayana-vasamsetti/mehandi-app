@@ -13,7 +13,7 @@ const CategoryCard = ({ category, imageUrl }) => {
             <img 
               src={imageUrl} 
               alt={category} 
-              className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700 ease-out"
+              className="object-contain w-full h-full group-hover:scale-110 transition-transform duration-700 ease-out"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
           </>
